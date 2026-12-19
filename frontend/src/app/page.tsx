@@ -7,12 +7,14 @@ import { Navbar } from '../components/Navbar';
 import { GamificationBar } from '../components/GamificationBar';
 import { TaskCard } from '../components/TaskCard';
 import { AddTaskModal } from '../components/AddTaskModal';
+import { CategoryFilterPanel } from '../components/CategoryFilterPanel';
 import { CheckSquare, Plus, RefreshCw } from 'lucide-react';
 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [stats, setStats] = useState<GamificationStats | null>(null);
   const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [, startTransition] = useTransition();
@@ -69,9 +71,15 @@ export default function Home() {
     }
   };
 
+  const activeCategory =
+    selectedCategory && tasks.some((t) => t.category?.trim() === selectedCategory)
+      ? selectedCategory
+      : null;
+
   const filteredTasks = tasks.filter((t) => {
-    if (filter === 'active') return !t.is_completed;
-    if (filter === 'completed') return t.is_completed;
+    if (filter === 'active' && t.is_completed) return false;
+    if (filter === 'completed' && !t.is_completed) return false;
+    if (activeCategory !== null && t.category?.trim() !== activeCategory) return false;
     return true;
   });
 
@@ -94,58 +102,65 @@ export default function Home() {
               </span>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Filtry */}
-              <div className="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1 shadow-sm text-xs font-medium">
-                <button
-                  type="button"
-                  data-testid="filter-all"
-                  onClick={() => setFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
-                    filter === 'all'
-                      ? 'bg-indigo-600 text-white font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                  }`}
-                >
-                  Wszystkie
-                </button>
-                <button
-                  type="button"
-                  data-testid="filter-active"
-                  onClick={() => setFilter('active')}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
-                    filter === 'active'
-                      ? 'bg-indigo-600 text-white font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                  }`}
-                >
-                  Aktywne
-                </button>
-                <button
-                  type="button"
-                  data-testid="filter-completed"
-                  onClick={() => setFilter('completed')}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
-                    filter === 'completed'
-                      ? 'bg-indigo-600 text-white font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                  }`}
-                >
-                  Ukończone
-                </button>
-              </div>
+            {/* Przycisk dodawania */}
+            <button
+              type="button"
+              data-testid="button-add-task"
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              Dodaj zadanie
+            </button>
+          </div>
 
-              {/* Przycisk dodawania */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Filtry statusu */}
+            <div className="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1 shadow-sm text-xs font-medium">
               <button
                 type="button"
-                data-testid="button-add-task"
-                onClick={() => setIsModalOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
+                data-testid="filter-all"
+                onClick={() => setFilter('all')}
+                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                  filter === 'all'
+                    ? 'bg-indigo-600 text-white font-bold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                }`}
               >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                Dodaj zadanie
+                Wszystkie
+              </button>
+              <button
+                type="button"
+                data-testid="filter-active"
+                onClick={() => setFilter('active')}
+                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                  filter === 'active'
+                    ? 'bg-indigo-600 text-white font-bold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                }`}
+              >
+                Aktywne
+              </button>
+              <button
+                type="button"
+                data-testid="filter-completed"
+                onClick={() => setFilter('completed')}
+                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                  filter === 'completed'
+                    ? 'bg-indigo-600 text-white font-bold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                }`}
+              >
+                Ukończone
               </button>
             </div>
+
+            {/* Panel filtrowania po kategorii */}
+            <CategoryFilterPanel
+              tasks={tasks}
+              selectedCategory={activeCategory}
+              onSelectCategory={setSelectedCategory}
+            />
           </div>
 
           {/* Lista zadań lub stan pusty */}
@@ -166,7 +181,7 @@ export default function Home() {
                 Brak zadań w tej kategorii
               </h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                {filter === 'all'
+                {filter === 'all' && activeCategory === null
                   ? 'Nie masz jeszcze żadnych zadań. Kliknij przycisk powyżej, aby dodać pierwsze zadanie i zacząć zbierać punkty XP!'
                   : 'Brak zadań pasujących do wybranego filtru.'}
               </p>
